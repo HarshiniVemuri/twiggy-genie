@@ -111,3 +111,9 @@ def test_constraints_stated_in_chat_are_enforced():
 def test_nuts_blocks_peanuts_and_tree_nuts():
     assert A.norm("Nuts")=={"peanut","tree_nut"}
     assert A.norm("cashews")=={"tree_nut"}
+
+def test_empty_search_says_why():
+    u=user(city="Bengaluru",diet="veg",allergens=["soy"])
+    assert A.search(u,cuisine="Chinese")==[]
+    assert "excluded" in A.why_empty(u,cuisine="Chinese")
+    assert "No open restaurant" in A.why_empty(u,query="zzz")

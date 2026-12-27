@@ -87,6 +87,14 @@ def search(u,query="",cuisine="",veg=False,max_price=None,min_rating=0,max_eta=N
         found.setdefault(r["id"],[]).append(v)
     top=sorted(found,key=lambda i:-R[i]["rating"])[:min(limit,20)]
     return [rview(p,R[i])|{"matching_dishes":sorted(found[i],key=lambda x:-x["rating"])[:3]} for i in top]
+def why_empty(u,query="",cuisine=""):
+    """Explains an empty search, so an assistant does not claim a cuisine is missing when it is only unsafe."""
+    p=profile(u)
+    ds=[d for d in D.values() if (r:=R[d["restaurant_id"]])["city"]==p.city and is_open(r) and cuisine.lower() in r["cuisine"].lower()
+        and all(w in f'{d["name"]} {r["name"]} {r["cuisine"]}'.lower() for w in query.lower().split())]
+    if not ds: return f"No open restaurant in {p.city} has a dish matching these words and cuisine."
+    if all(unsafe(p,d) for d in ds): return f"{len(ds)} matching dishes exist in {p.city}, but all are excluded by the user's diet or allergies."
+    return "Safe matching dishes exist, but none fit the price, spice, rating or time filters."
 def menu(u,rid):
     p=profile(u); r=R.get(rid)
     if not r: raise Bad("No such restaurant")
@@ -160,7 +168,8 @@ class Dish(BaseModel):
 class Rest(BaseModel):
     id:str; name:str; cuisine:str; rating:float; open:bool
 class Hit(Rest): matching_dishes:list[Dish]
-class Search(BaseModel): restaurants:list[Hit]
+class Search(BaseModel):
+    restaurants:list[Hit]; note:str=""
 class Menu(BaseModel):
     restaurant:Rest; dishes:list[Dish]; hidden_for_safety:int
 class Line(BaseModel):
@@ -180,7 +189,8 @@ def me(c:Context):
 @mcp.tool()
 def search_restaurants(ctx:Context,query:str="",cuisine:str="",veg:bool=False,max_price:int|None=None,min_rating:float=0,max_eta:int|None=None,min_spice:int=0,max_spice:int=5)->Search:
     """Search open restaurants in the user's city; only diet and allergen safe dishes are returned. query: words that must all appear in the dish, restaurant or cuisine name (leave empty to browse). cuisine: one of South Indian, North Indian, Chinese, Street Food, Healthy, Seafood, Biryani, Desserts. max_price: rupees per dish. max_eta: minutes. Spice runs 0 to 5."""
-    return Search(restaurants=search(me(ctx),query,cuisine,veg,max_price,min_rating,max_eta,min_spice,max_spice))
+    u=me(ctx); found=search(u,query,cuisine,veg,max_price,min_rating,max_eta,min_spice,max_spice)
+    return Search(restaurants=found,note="" if found else why_empty(u,query,cuisine))
 @mcp.tool()
 def get_menu(ctx:Context,restaurant_id:str)->Menu:
     """Safe, orderable dishes of one restaurant by id such as R001."""

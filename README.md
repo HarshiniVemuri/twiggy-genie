@@ -87,6 +87,10 @@ python eval.py
 
 For a deployment, persist the SQLite database and run one application instance: chat history is currently held in process memory. The ETA uses the user's coordinates when provided; otherwise it uses the average restaurant coordinates in the user's city. Travel speed is 25 km/h and ETA includes dish preparation time.
 
+## Reading the eval
+
+Some sample intents ask for a dish that does not exist in that city (for example chicken biryani in Delhi and Pune). Genie offers an alternative instead of adding one, and the script counts the empty cart as a failure. After the first run we widened the script's list of refusal phrases, because it was missing replies such as "I couldn't find".
+
 ## Eval results
 
 Not run yet. Run `python eval.py` with the service and LLM provider configured to generate reproducible results.
