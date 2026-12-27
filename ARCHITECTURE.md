@@ -18,7 +18,7 @@ A prompt can be talked around. The id is random, stored server side, bound to on
 The model cannot call `place_order`. When the user's whole message is a yes and a preview is pending, the app places the order itself. Any other message withdraws the pending preview. Above ₹2,000 a second yes is required. An external MCP client owns its own conversation, so there the server can require the id and `confirm_high_value`, but cannot prove a human agreed.
 
 ## Ask or act
-Act on a named dish or a clear constraint. Ask one question when the request is vague or refers to nothing. If a cart changes and the model skips the preview, the app previews anyway.
+Act on a named dish or a clear constraint. Ask one question when the request is vague or refers to nothing. Plainly vague messages ("something nice", "make it two" with an empty cart) get that question from code, because in live testing the model sometimes picked a dish instead; subtler cases are left to the model. If a cart changes and the model skips the preview, the app previews anyway.
 
 ## Trade-offs
 - **Budget:** the profile's default budget flags `over_budget`; only a limit stated in chat blocks.

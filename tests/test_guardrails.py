@@ -127,3 +127,12 @@ def test_usual_is_the_last_order_of_that_user_only():
 def test_zero_budget_means_no_limit():
     u=user(city="Bengaluru",budget=0)
     assert A.add(u,dish(lambda d,r:blr(r)))["over_budget"] is False
+
+def test_vague_requests_get_one_question_without_the_model(monkeypatch):
+    import agent
+    monkeypatch.delenv("LLM_API_KEY",raising=False)
+    for text in ("something nice","make it two"):
+        u=user()
+        reply="".join(e.get("text","") for e in say(u,text))
+        assert reply.endswith("?") and not A.view_cart(u)["items"]
+    assert not agent.question(user(),"something spicy under 300")

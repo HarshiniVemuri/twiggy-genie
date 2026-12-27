@@ -10,6 +10,14 @@ LIMIT=re.compile(r"(?:under|below|within|less than|max(?:imum)?(?: of)?|budget(?
 WORDS="peanut|groundnut|dairy|milk|lactose|gluten|wheat|soy|soya|egg|shellfish|prawn|tree[ -]?nut|nut|cashew|almond"
 AVOID=re.compile(rf"(?:allergic to|allergy to|\bno|without|avoid)\s+((?:(?:{WORDS})s?(?:\s*(?:,|and|or)\s*)?)+)(?![a-z])|\b({WORDS})s?(?:[ -]free| allergy)",re.I)
 DIET=re.compile(r"\b(?:i am|i'm|im|main|mai)\s+(?:a\s+|strictly\s+|pure\s+)?(vegetarian|veg|jain|eggetarian)\b",re.I)
+VAGUE=re.compile(r"^\s*(?:(?:i want|i'd like|i would like|get me|order me|order|give me|bring me)\s+)?(?:something|anything|some food|food|surprise me|whatever|i'?m hungry|i am hungry|kuch bhi|kuch accha)(?:\s+(?:nice|good|tasty|yummy|to eat|please|khana hai|khilao))*[\s.!?]*$",re.I)
+MORE=re.compile(r"^\s*(?:make it|make that)\s+(?:two|three|double|\d+)[\s.!]*$",re.I)
+def question(u,text):
+    """The one clarifying question for requests with nothing to act on, decided in code so it cannot be skipped."""
+    if MORE.match(text) and not A.view_cart(u)["items"]: return "Your cart is empty. Which dish would you like that many of?"
+    if VAGUE.match(text):
+        usual=A.usual(u)["restaurant"]
+        return f"Would you like your usual from {usual}, or are you in the mood for something else?" if usual else "What are you in the mood for: spicy, light, sweet or a particular cuisine?"
 def constraints(s,text):
     """Remember what the user said, so code (not the model) can enforce it."""
     for m in LIMIT.finditer(text): s["limit"]=int(m.group(1) or m.group(2))
@@ -77,6 +85,13 @@ def run(u,text):
     # any other message withdraws the pending preview, so a later "yes" cannot act on a stale one
     s["pending"]=None; s["high"]=False
     constraints(s,text); trim(h)
+    # ask once; if the answer is still vague, let the model choose
+    ask=None if s.get("asked") else question(u,text)
+    s["asked"]=bool(ask)
+    if ask:
+        h.append({"role":"assistant","content":ask})
+        yield {"type":"text","text":ask}
+        yield {"type":"done","cart":A.view_cart(u)}; return
     if not os.getenv("LLM_API_KEY"):
         yield {"type":"text","text":"The assistant is unavailable: LLM_API_KEY is not set on the server."}
         yield {"type":"done","cart":A.view_cart(u)}; return
