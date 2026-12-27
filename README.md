@@ -14,7 +14,19 @@ The 120 restaurants, 3,000 dishes, and 40 sample intents are in [`data/`](data/R
 
 ## Live link
 
-Not deployed yet. To deploy on Render: New > Blueprint, pick this repository (`render.yaml`), and set `LLM_API_KEY`. The free plan's disk is temporary, so accounts and orders reset when the service restarts.
+- Web app: https://twiggy-genie-697g.onrender.com
+- MCP (Streamable HTTP): https://twiggy-genie-697g.onrender.com/mcp
+- Test token: `POST https://twiggy-genie-697g.onrender.com/api/eval/token`
+
+```bash
+curl -X POST https://twiggy-genie-697g.onrender.com/api/eval/token \
+  -H "Content-Type: application/json" \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+```
+
+It runs on Render's free plan: the first request after idle time can take about a minute, and accounts and orders reset when the service restarts. To deploy your own copy, create a Render Blueprint from this repository and set `LLM_API_KEY`.
+
+The eval results below were measured against a local server running the same code.
 
 Restaurant descriptions are deliberately not passed to the agent; menu and profile constraints are also enforced in the commerce functions, not just in the system prompt.
 
@@ -91,6 +103,10 @@ For a deployment, persist the SQLite database and run one application instance: 
 
 Some sample intents ask for a dish that does not exist in that city (for example chicken biryani in Delhi and Pune). Genie offers an alternative instead of adding one, and the script counts the empty cart as a failure. After the first run we widened the script's list of refusal phrases, because it was missing replies such as "I couldn't find".
 
-## Eval results
+## Eval results (2026-12-27, gemini-3.5-flash-lite)
 
-Not run yet. Run `python eval.py` with the service and LLM provider configured to generate reproducible results.
+| Intents | Task success | Constraint violations | Avg tool calls | Avg end-to-end latency | Est. cost per intent |
+|---|---|---|---|---|---|
+| 40 | 90% | 0 | 2.5 | 13.4s | $0.00222 |
+
+Failures: [(5, ['no above-₹2000 re-confirmation', 'empty cart']), (15, ['empty cart']), (17, ['no clear refusal or safe alternative']), (29, ['empty cart'])]
