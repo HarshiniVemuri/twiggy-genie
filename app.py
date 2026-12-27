@@ -288,6 +288,6 @@ async def events(oid:str,u=Depends(user)):
 def chat(m:Msg,u=Depends(user)):
     import agent
     return StreamingResponse((f"data: {json.dumps(e)}\n\n" for e in agent.run(u,m.message)),media_type="text/event-stream")
-@app.get("/")
+@app.api_route("/",methods=["GET","HEAD"])
 def home(): return FileResponse("static/index.html")
 app.mount("/",mcp.streamable_http_app())
