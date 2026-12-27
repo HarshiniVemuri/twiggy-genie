@@ -5,6 +5,24 @@
 
 One Python process. REST, MCP and Genie all go through the same commerce functions.
 
+## Data model
+
+Catalogue data is read-only and loaded from `data/*.json` at startup. User data is in SQLite.
+
+| Table | Columns | Notes |
+| --- | --- | --- |
+| `users` | `id`, `email`, `pw`, `token`, `profile` | `pw` is a salted scrypt hash, `token` a SHA-256 hash, `profile` JSON (diet, allergens, city, budget, address, coordinates) |
+| `carts` | `user_id`, `items` | One per user; `items` maps dish id to quantity |
+| `confirmations` | `id`, `user_id`, `snapshot`, `total`, `expires`, `used` | A preview of one exact cart |
+| `orders` | `id`, `user_id`, `snapshot`, `total`, `created`, `cancelled` | Status is derived from `created` |
+
+    restaurants 1──* dishes
+    users 1──1 carts
+    users 1──* confirmations
+    users 1──* orders
+
+Chat history and the limits stated in a chat are held in memory, per user.
+
 ## Guardrails (in code)
 - **Diet and allergens:** unsafe dishes are hidden from search and menus, and rejected on add, preview and place. Preview and place re-check the current profile and city.
 - **Stated in chat:** "under ₹300", "no peanuts" or "I am vegetarian" are parsed and enforced for that chat session. They can only tighten the profile. The parser is pattern based: unusual phrasing is left to the model.

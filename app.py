@@ -46,6 +46,12 @@ def profile(u): return Profile.model_validate_json(q("select profile from users 
 def scrypt(pw,salt=None):
     salt=salt or secrets.token_hex(16); return salt+":"+hashlib.scrypt(pw.encode(),salt=salt.encode(),n=2**14,r=8,p=1).hex()
 
+# demo logins for reviewers, recreated at startup because a restart can wipe the database
+DEMO_PASSWORD="genie-demo-123"
+for email,p in (("veg@demo.twiggy",Profile(diet="veg",allergens=["peanut"],city="Bengaluru",budget=500)),
+                ("nonveg@demo.twiggy",Profile(diet="nonveg",city="Hyderabad",budget=800))):
+    if not q("select 1 from users where email=?",email): new_user(p,email,scrypt(DEMO_PASSWORD))
+
 ALIASES={"milk":"dairy","lactose":"dairy","paneer":"dairy","wheat":"gluten","groundnut":"peanut","soya":"soy","treenut":"tree_nut",
     "cashew":"tree_nut","almond":"tree_nut","walnut":"tree_nut","pistachio":"tree_nut","prawn":"shellfish","shrimp":"shellfish","crab":"shellfish"}
 def norm(a):

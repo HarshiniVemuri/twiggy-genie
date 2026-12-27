@@ -136,3 +136,7 @@ def test_vague_requests_get_one_question_without_the_model(monkeypatch):
         reply="".join(e.get("text","") for e in say(u,text))
         assert reply.endswith("?") and not A.view_cart(u)["items"]
     assert not agent.question(user(),"something spicy under 300")
+
+def test_demo_logins_work():
+    for email in ("veg@demo.twiggy","nonveg@demo.twiggy"):
+        assert A.login(A.Login(email=email,password=A.DEMO_PASSWORD))["token"]
