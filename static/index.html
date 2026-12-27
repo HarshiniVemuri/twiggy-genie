@@ -167,14 +167,14 @@ dialog::backdrop{background:#0006}
     <section>
       <h3>Use these tools elsewhere</h3>
       <p class="note">Connect Claude Desktop, Cursor or MCP Inspector over Streamable HTTP. Keep this token private; logging in again replaces it.</p>
-      <pre id="mcp"></pre><button id="copyMcp">Copy config</button>
+      <pre id="mcp"></pre><button id="copyMcp">Copy config</button> <button id="showToken" aria-pressed="false">Show token</button>
     </section>
   </div>
 </dialog>
 
 <script>
 const $ = id => document.getElementById(id);
-let token = sessionStorage.getItem('token'), profile = {}, busy = false, mode = 'login';
+let token = sessionStorage.getItem('token'), profile = {}, busy = false, mode = 'login', mcpShown = false;
 const headers = () => ({Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'});
 const STAGES = ['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED'];
 const LABELS = ['Placed', 'Accepted', 'Preparing', 'On the way', 'Delivered'];
@@ -240,10 +240,17 @@ function showProfile() {
   $('dietPill').textContent = profile.diet + (profile.allergens.length ? ' · no ' + profile.allergens.join(', ') : '');
 }
 
+const config = secret => JSON.stringify({mcpServers: {twiggy: {url: location.origin + '/mcp', headers: {Authorization: 'Bearer ' + secret}}}}, null, 2);
+function showConfig() {
+  $('mcp').textContent = config(mcpShown ? token : '••••••••••••');
+  $('showToken').textContent = mcpShown ? 'Hide token' : 'Show token';
+  $('showToken').setAttribute('aria-pressed', mcpShown);
+}
+
 async function start() {
   profile = await api('/api/profile');
   showProfile();
-  $('mcp').textContent = JSON.stringify({mcpServers: {twiggy: {url: location.origin + '/mcp', headers: {Authorization: 'Bearer ' + token}}}}, null, 2);
+  showConfig();
   $('login').hidden = true;
   $('app').hidden = $('who').hidden = false;
   welcome();
@@ -271,6 +278,13 @@ function welcome() {
     el('small', b, hint);
     b.onclick = () => send(message);
   }
+  const card = grid.lastChild;
+  api('/api/usual').then(u => {
+    if (!u.restaurant) return;
+    card.querySelector('strong').textContent = `🔁 Your usual from ${u.restaurant}`;
+    card.querySelector('small').textContent = u.items.map(i => `${i.qty} × ${i.name}`).join(', ');
+    card.onclick = () => send(`Order my usual from ${u.restaurant}`);
+  }).catch(() => {});
 }
 
 async function change(dishId, qty) {
@@ -302,9 +316,11 @@ function showCart(c) {
   const total = el('div', box, '', 'total');
   el('span', total, 'Total');
   el('span', total, `₹${c.total}`);
-  const meter = el('div', box, '', 'meter' + (c.over_budget ? ' over' : ''));
-  el('i', meter).style.width = Math.min(100, c.total / (c.default_budget || c.total) * 100) + '%';
-  el('p', box, `${c.over_budget ? 'Over' : 'Within'} your ₹${c.default_budget} budget · about ${c.eta_minutes} min`, 'note');
+  if (c.default_budget) {
+    const meter = el('div', box, '', 'meter' + (c.over_budget ? ' over' : ''));
+    el('i', meter).style.width = Math.min(100, c.total / c.default_budget * 100) + '%';
+  }
+  el('p', box, (c.default_budget ? `${c.over_budget ? 'Over' : 'Within'} your ₹${c.default_budget} budget · ` : '') + `about ${c.eta_minutes} min`, 'note');
   const order = el('button', box, 'Review order', 'main');
   order.onclick = () => send('Preview my order');
 }
@@ -470,9 +486,11 @@ $('saveProfile').onclick = guard(async () => {
   setTimeout(() => { $('saved').textContent = ''; }, 2000);
 });
 $('copyMcp').onclick = guard(async () => {
-  await navigator.clipboard.writeText($('mcp').textContent);
+  await navigator.clipboard.writeText(config(token));
   $('copyMcp').textContent = 'Copied';
 });
+$('showToken').onclick = () => { mcpShown = !mcpShown; showConfig(); };
+$('closeSettings').addEventListener('click', () => { mcpShown = false; showConfig(); });
 if (token) guard(start)();
 </script>
 </html>

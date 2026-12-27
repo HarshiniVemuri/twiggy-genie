@@ -117,3 +117,13 @@ def test_empty_search_says_why():
     assert A.search(u,cuisine="Chinese")==[]
     assert "excluded" in A.why_empty(u,cuisine="Chinese")
     assert "No open restaurant" in A.why_empty(u,query="zzz")
+
+def test_usual_is_the_last_order_of_that_user_only():
+    u=user(city="Bengaluru"); d=dish(lambda d,r:blr(r))
+    A.add(u,d); A.place(u,A.preview(u)["confirmation_id"])
+    assert A.usual(u)["items"][0]["dish_id"]==d
+    assert A.usual(user())=={"restaurant":None,"items":[]}
+
+def test_zero_budget_means_no_limit():
+    u=user(city="Bengaluru",budget=0)
+    assert A.add(u,dish(lambda d,r:blr(r)))["over_budget"] is False
